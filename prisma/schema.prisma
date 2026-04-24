@@ -1,0 +1,154 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ----- Users & Roles -----
+// role: N1 | N2 | N3 | SUPERVISOR | FIELD_TECH
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  email         String   @unique
+  passwordHash  String
+  role          String
+  createdAt     DateTime @default(now())
+
+  ticketsCreated   Ticket[]      @relation("createdBy")
+  ticketsAssigned  Ticket[]      @relation("assignedTo")
+  escalations      Escalation[]
+  interventions    Intervention[]
+  auditLogs        AuditLog[]
+}
+
+// ----- Clients (laboratories) -----
+model Client {
+  id        String   @id @default(cuid())
+  name      String
+  city      String
+  region    String
+  address   String
+  phone     String
+  lat       Float
+  lng       Float
+  createdAt DateTime @default(now())
+
+  equipments Equipment[]
+  tickets    Ticket[]
+}
+
+// ----- Equipment (analyzers) -----
+// category: BIOCHEM | HEMATO | IMMUNO
+model Equipment {
+  id              String   @id @default(cuid())
+  serialNumber    String   @unique
+  model           String
+  category        String
+  installedAt     DateTime
+  firmwareVersion String?
+  clientId        String
+  client          Client   @relation(fields: [clientId], references: [id])
+
+  tickets Ticket[]
+}
+
+// ----- Error Code Knowledge Base -----
+// severity: LOW | MEDIUM | HIGH | CRITICAL
+// resolutionHint: REMOTE | FIELD
+model ErrorCode {
+  id               String   @id @default(cuid())
+  model            String
+  code             String
+  description      String
+  severity         String
+  remoteActions    String   // newline-separated checklist
+  suspectedParts   String
+  diagnosticTests  String
+  procedureUrl     String?
+  resolutionHint   String
+
+  tickets Ticket[]
+
+  @@unique([model, code])
+}
+
+// ----- Tickets -----
+// priority: LOW | MEDIUM | HIGH | CRITICAL
+// currentLevel: N1 | N2 | N3
+// status: NEW | IN_PROGRESS | WAITING_INFO | ESCALATED | RESOLVED | CLOSED
+model Ticket {
+  id           Int       @id @default(autoincrement())
+  clientId     String
+  client       Client    @relation(fields: [clientId], references: [id])
+  equipmentId  String
+  equipment    Equipment @relation(fields: [equipmentId], references: [id])
+  errorCodeId  String?
+  errorCode    ErrorCode? @relation(fields: [errorCodeId], references: [id])
+  freeText     String
+  priority     String
+  currentLevel String
+  status       String
+  createdById  String
+  createdBy    User      @relation("createdBy", fields: [createdById], references: [id])
+  assignedToId String?
+  assignedTo   User?     @relation("assignedTo", fields: [assignedToId], references: [id])
+  openedAt     DateTime  @default(now())
+  resolvedAt   DateTime?
+  slaDeadline  DateTime
+
+  escalations   Escalation[]
+  interventions Intervention[]
+  auditLogs     AuditLog[]
+}
+
+// ----- Escalation history -----
+model Escalation {
+  id        String   @id @default(cuid())
+  ticketId  Int
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  fromLevel String
+  toLevel   String
+  reason    String
+  byUserId  String
+  byUser    User     @relation(fields: [byUserId], references: [id])
+  at        DateTime @default(now())
+  automatic Boolean  @default(false)
+}
+
+// ----- Interventions -----
+// type: REMOTE | ONSITE | PREVENTIVE | FIRMWARE
+model Intervention {
+  id           String   @id @default(cuid())
+  ticketId     Int
+  ticket       Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  technicianId String
+  technician   User     @relation(fields: [technicianId], references: [id])
+  date         DateTime @default(now())
+  actions      String
+  partsUsed    String
+  type         String
+}
+
+// ----- Audit log -----
+model AuditLog {
+  id        String   @id @default(cuid())
+  ticketId  Int?
+  ticket    Ticket?  @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  action    String
+  payload   String?
+  at        DateTime @default(now())
+}
+
+// ----- SLA rules -----
+model SlaRule {
+  id            String  @id @default(cuid())
+  level         String  @unique
+  maxMinutes    Int
+  autoEscalate  Boolean @default(true)
+}

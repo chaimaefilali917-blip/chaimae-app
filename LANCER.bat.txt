@@ -1,0 +1,22 @@
+@echo off
+chcp 65001 >nul
+title ISOLAB Hotline
+echo.
+echo ========================================
+echo   ISOLAB Hotline - Lancement
+echo ========================================
+echo.
+echo Demarrage du serveur...
+echo.
+echo Une fois pret, ouvrez votre navigateur sur :
+echo    http://localhost:3000
+echo.
+echo Identifiants : superviseur@isolab.ma / demo
+echo.
+echo Pour arreter : fermez cette fenetre
+echo ========================================
+echo.
+timeout /t 3 >nul
+start http://localhost:3000
+call npm run dev
+pause

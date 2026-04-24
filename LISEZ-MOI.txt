@@ -1,0 +1,63 @@
+ISOLAB Hotline — Chaimae
+=========================
+
+Application web locale de hotline technique pour ISOLAB Maroc
+(automates Mindray : biochimie, hématologie, immunologie).
+
+PRÉREQUIS
+---------
+- Node.js 20 ou plus récent (https://nodejs.org)
+  Vérifier avec :  node --version
+
+ÉTAPE 1 — RENOMMER LES DEUX FICHIERS .bat.txt
+---------------------------------------------
+Après avoir décompressé, vous verrez deux fichiers :
+   INSTALLER.bat.txt   →  renommez en :  INSTALLER.bat
+   LANCER.bat.txt      →  renommez en :  LANCER.bat
+
+(Les fichiers .bat sont bloqués par certains services de transfert,
+ donc ils ont été renommés en .bat.txt pour passer.)
+
+ÉTAPE 2 — INSTALLATION (méthode facile, à faire 1 seule fois)
+-------------------------------------------------------------
+Double-cliquez sur INSTALLER.bat
+   → installe tout automatiquement (3-5 minutes)
+
+ÉTAPE 3 — LANCER L'APPLICATION
+------------------------------
+Double-cliquez sur LANCER.bat
+   → ouvre l'application dans votre navigateur
+
+------------------------------------------------------------
+MÉTHODE MANUELLE (si les .bat ne marchent pas)
+------------------------------------------------------------
+Ouvrir un terminal dans le dossier et lancer :
+   npm install
+   npx prisma migrate dev --name init
+   npm run db:seed
+   npm run dev
+
+Puis ouvrir dans le navigateur :
+   http://localhost:3000
+
+COMPTES DE DÉMONSTRATION (mot de passe : demo)
+----------------------------------------------
+- superviseur@isolab.ma  → accès complet (rapports, dashboard, carte)
+- n1@isolab.ma           → hotline N1 (création tickets, escalade vers N2)
+- n2@isolab.ma           → support N2 (escalade vers N3)
+- n3@isolab.ma           → support N3 (constructeur Mindray)
+- tech@isolab.ma         → technicien terrain (interventions, carte)
+
+MODULES INCLUS
+--------------
+- Tableau de bord temps réel avec KPIs
+- Tickets : création, escalade N1→N2→N3, statut, interventions
+- Codes erreur Mindray (BC-6800, BS-480, CL-1200) avec indications de maintenance
+- Historique chronologique par équipement (numéro de série)
+- Carte interactive du Maroc avec clients géolocalisés
+- Rapports avec export Excel
+- Auto-escalade SLA toutes les minutes
+
+POUR RÉINITIALISER LES DONNÉES DE DÉMO
+--------------------------------------
+   npm run db:reset
